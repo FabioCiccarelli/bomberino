@@ -1,0 +1,19 @@
+[
+ "api.py",
+ "latex_engine/__init__.py",
+ "latex_engine/branch_and_bound_tex.py",
+ "latex_engine/common.py",
+ "latex_engine/cutting_planes_tex.py",
+ "latex_engine/dual_simplex_tex.py",
+ "latex_engine/primal_simplex_tex.py",
+ "solvers/__init__.py",
+ "solvers/branch_and_bound.py",
+ "solvers/cutting_planes.py",
+ "solvers/dual_simplex.py",
+ "solvers/primal_simplex.py",
+ "utils/__init__.py",
+ "utils/bundle.py",
+ "utils/fractions_tableau.py",
+ "utils/problem.py",
+ "utils/random_problem.py"
+]

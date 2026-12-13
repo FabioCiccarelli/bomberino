@@ -1,0 +1,7 @@
+% Only US English hyphenation: keeps the dumped format small.
+english		hyphen.tex
+=usenglish
+=USenglish
+=american
+dumylang	dumyhyph.tex
+nohyphenation	zerohyph.tex

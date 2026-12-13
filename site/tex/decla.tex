@@ -1,0 +1,34 @@
+% Bomberino preamble: only what the generated exercises use.
+% Generated bodies must never redefine these macros.
+
+% --- fonts and maths (amssymb must come before fourier) ---------------------
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{fourier}
+\DeclareMathAlphabet{\pazocal}{OMS}{zplm}{m}{n}
+
+% --- graphics ---------------------------------------------------------------
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{colortbl}  % also loads array; both affect tabular spacing
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.multipart}
+
+% --- macros used by the writers ---------------------------------------------
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\red}[1]{{\color{red} #1}}
+\newcommand{\blue}[1]{{\color{blue} #1}}
+
+% --- page layout, header and footer -----------------------------------------
+\topskip 0pt\headheight 0pt
+\usepackage{fancyhdr}
+\usepackage[bottom=2.5cm,top=1.75cm,left=2cm,right=2cm,footskip=2.5cm,headsep=1cm]{geometry}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead{}
+\fancyhead[RO,LE]{\textbf{Mathematical Optimization}}
+\fancyfoot{}
+\fancyfoot[LE,RO]{\raisebox{0.7cm}{\thepage}}
+\fancyfoot[LO,CE]{\raisebox{0.7cm}{\textbf{Author}: \underline{Bomberino}}}
+\fancyfoot[CO,RE]{\IfFileExists{logo.png}{\includegraphics[height=1.8cm,keepaspectratio]{logo.png}}{}}
