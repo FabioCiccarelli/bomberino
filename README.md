@@ -1,155 +1,133 @@
-# Bomberino
+<p align="center">
+  <img src="site/mascot.png" width="130" alt="Bomberino, a cartoon bomb with glasses">
+</p>
 
-A static, browser-only version of Bomberino. It generates step-by-step
-Operations Research exercise sheets (primal simplex, dual simplex, Gomory cutting
-planes, branch and bound) and typesets them to PDF. There is no server: the
-Python solvers run in [Pyodide](https://pyodide.org) and the PDF is compiled by
-pdfTeX built to WebAssembly ([SwiftLaTeX](https://github.com/SwiftLaTeX/SwiftLaTeX)).
-Any static host can serve it, GitHub Pages included.
+<h1 align="center">Bomberino</h1>
 
-## Run locally
+<p align="center">
+  <b>Your OR buddy.</b> Step-by-step solutions to Operations Research exercises, as a PDF, right in your browser.<br><br>
+  <a href="https://fabiociccarelli.github.io/bomberino/"><b>▶&nbsp;&nbsp;Open Bomberino</b></a>
+</p>
 
-```bash
-python3 tools/serve.py 8000
-# open http://127.0.0.1:8000
-```
+![Bomberino solving a branch-and-bound exercise](docs/img/hero.png)
 
-`tools/serve.py` is `python3 -m http.server` on `site/` plus a
-`Cache-Control: no-cache` header, so the browser picks up edited files at once.
+You give Bomberino a small linear or integer linear program. It solves the
+program with one of the methods from the course and writes out every step: each
+dictionary, pivot, cut and node. You get a PDF of the full solution and its
+LaTeX source.
 
-Opening `index.html` straight from disk does not work, because Web Workers and
-`fetch` need http(s).
+You don't need to install anything or create an account.
 
-## How it works
+## How to use it
 
-| Path | What it is |
-|------|------------|
-| `site/index.html`, `app.css`, `app.js` | The arcade UI: problem editor, HUD, PDF preview (PDF.js), fuse-bomb loader. |
-| `site/py-worker.js` | Web Worker that loads Pyodide and the files listed in `py/manifest.json`, then answers `solve`, `lucky` and `zip` requests. |
-| `site/py/` | The original Python code, cleaned up and without numpy. `api.py` is the only entry point the browser calls. |
-| `site/engine/` | SwiftLaTeX pdfTeX worker, patched to work offline (see `tools/texpack/build.cjs`). |
-| `site/tex/decla.tex` | The preamble, reduced to what the generated sheets use. |
-| `site/tex/texmf.pack.gz` | The LaTeX format and the 164 TeX Live files the sheets need, in one 6.5 MB download. |
-| `site/fonts/` | Self-hosted web fonts (Press Start 2P, Chakra Petch). |
-| `site/icons/` | Tab icons and the iPhone home-screen icon, made from `mascot.png`. |
+### 1. Pick a method
 
-On the first visit the browser downloads Pyodide from jsDelivr (Python 3.13)
-and the TeX pack (6.5 MB) in parallel. After that, each run takes 0.5–2 s: one
-Python call, then one pdfLaTeX pass. A single pass is enough because the
-sheets use no cross-references; it gives pixel-identical output to two passes.
+Choose one of the four buttons under **Select stage**:
 
-External code loaded at runtime:
+| Method | What the sheet shows |
+|---|---|
+| **Primal simplex** | The simplex method, starting from the slack basis. |
+| **Dual simplex** | The dual simplex method, starting from a dual feasible dictionary. |
+| **Cutting planes** | The LP relaxation, then Gomory cuts until the solution is integer. |
+| **Branch & bound** | Each node of the tree solved with the dual simplex method, then the whole tree. |
 
-* Pyodide v0.29.5 from `cdn.jsdelivr.net`
-* PDF.js 3.11.174 from `cdnjs.cloudflare.com`
+Each method keeps its own problem, so switching between methods loses nothing.
 
-Everything else is in `site/`.
+### 2. Write the problem
 
-## Deploy to GitHub Pages
+Set the number of **variables** (2 or 3) and **constraints** (1 to 3) with the
+**−** and **+** buttons, then fill in the coefficients. The problem always has
+this form, with integer variables for cutting planes and branch & bound:
 
-1. Push this folder to a GitHub repository.
-2. In **Settings → Pages**, set **Source** to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` publishes `site/` on every push to `main`.
+> max *c x*  subject to  *A x* ≤ *b*, *x* ≥ 0
 
-With the repository named `bomberino`, the site is served at
-`https://<user>.github.io/bomberino/`. All paths in `site/` are relative, so it
-works under that subpath unchanged.
+Bomberino highlights any cell that breaks these rules:
 
-The pack is served as a plain `.gz` file. `app.js` gunzips it with
-`DecompressionStream` when the server has not already decoded it, so the server
-does not need any special configuration.
+* Coefficients must be whole numbers between −999 and 999.
+* **Primal simplex, cutting planes, branch & bound:** right-hand sides must be ≥ 0.
+* **Dual simplex:** objective coefficients must be ≤ 0, so the starting
+  dictionary is dual feasible. Right-hand sides may be negative.
 
-Some hosts refuse `.py`, `.tex` or `.gz` files; the Claude artifact preview is
-one. On such a host, serve the text files with an extra `.txt` suffix and the
-pack as a one-entry `.zip`, then point the page at them:
+To skip typing, use these buttons:
 
-```html
-<meta name="bomberino-files" content='{"pack": "<url of the zip>", "textSuffix": ".txt"}'>
-```
+* **Random** writes a small random problem for the chosen method.
+* **Example** brings back the example.
+* **Undo** reverts the last Random, Example or size change.
 
-`tools/artifact_copy.sh OUT_DIR PACK_URL` builds that copy and the zip.
+### 3. Set the options and solve
 
-## Maintenance
+<img src="docs/img/options.png" width="380" align="right" alt="Branch-and-bound options, sheet title and the Solve button">
 
-**Python code.** After adding or renaming a file under `site/py/`, run:
+Two methods have options:
 
-```bash
-python3 tools/py_manifest.py
-```
+* **Cutting planes**, under **Cut rule**: choose the row that generates the
+  Gomory cut.
+  * **First valid**: the first fractional row.
+  * **Objective row**: the objective row.
+  * **Largest RHS**: the row whose right-hand side has the largest
+    fractional part.
+* **Branch & bound**:
+  * **Branch on**: the variable to branch on, either the one with the smallest
+    index or the most fractional one.
+  * **Explore**: the next node to solve, in FIFO, LIFO or best-bound order.
+  * **First child**: the child to explore first, the ≤ branch (down) or the
+    ≥ branch (up).
 
-**Regression check.** `tests/golden.json.gz` holds 174 cases recorded from the
-original Streamlit app (`tools/make_golden.py`). To check them:
+**Sheet title** is the title printed on the PDF.
 
-```bash
-python3 tools/check_golden.py
-```
+Then press **Solve**, or Ctrl + Enter.
 
-Every case must reproduce the original `.tex` byte for byte. The only
-exceptions are the intentional changes that the script lists.
+<br clear="right">
 
-**TeX pack.** Rebuild it whenever `decla.tex` or a writer starts using a new
-package, font or TikZ library. It needs Node 18+, a local TeX Live,
-`curl` and `unzip`:
+<p align="center">
+  <img src="docs/img/solving.png" width="420" alt="The bomb's fuse burns while Bomberino works">
+</p>
 
-```bash
-PYTHON=python3 node tools/texpack/build.cjs all
-```
+While Bomberino works, the bomb's fuse burns. The first visit is slower,
+because the browser has to download Python and LaTeX. After that, each run
+takes a couple of seconds.
 
-This runs five steps:
+### 4. Read the result
 
-1. Download and patch the engine.
-2. Dump the LaTeX format with the WASM engine itself.
-3. Compile every golden case natively, recording each file the engine asks for.
-4. Write the pack.
-5. Compile everything again using only the pack.
+<img src="docs/img/result.png" width="440" align="right" alt="Result: optimal value, solution and the branch-and-bound tree">
 
-Intermediate files go to `tools/texpack/build/`, which is git-ignored and takes
-about 200 MB.
+The top of the screen shows the optimal value *z\**, the status (Optimal,
+Infeasible, Unbounded, …), the number of pivots, cuts or nodes, the number of
+pages, and the optimal solution *x\**.
 
-## Changes from the original app
+Below it are three tabs:
 
-**Bugs fixed**
+* **PDF** shows the full worked solution. For branch & bound, the last page
+  shows the whole tree.
+* **LaTeX** shows the source, with a **Copy** button.
+* **Log** shows the pdfLaTeX log, if something goes wrong.
 
-* Branch and bound and cutting planes no longer crash with
-  `list index out of range` or `'NoneType' object has no attribute ...` when
-  the LP relaxation is unbounded. They now explain what to change.
-* Best-bound node selection treated an LP value of 0 as "no bound".
-* Sheet titles are fully escaped for LaTeX (`{ } \ ~ ^ $` were missing).
-* Decimal coefficients were silently truncated. The form now requires integers.
-* Branch-and-bound trees:
-  * In the final tree, nodes overlapped once the tree had more than a few
-    levels. It now has a compact layout that never overlaps and is scaled to
-    stay on the page.
-  * In the per-step trees ("Portion of the branch-and-bound tree"), the
-    "Node k" labels were pushed outside the picture with a negative skip. They
-    ran into the page header and the text above, and collided with the branch
-    labels. The caption could also end up alone at the bottom of a page.
-  * In both kinds of tree, "Node k" now sits inside its box and every box is as
-    wide as its longest line, so lines such as `⌊z(LP₁)⌋ = 63` no longer wrap.
-  * The rest of the B&B sheet is unchanged: `tools/check_golden.py` compares it
-    outside the trees.
+The buttons next to the tabs:
 
-**Clean-up**
+* **PDF ↓** downloads the PDF.
+* **ZIP ↓** downloads the LaTeX source with everything it needs to compile, so
+  you can open it in Overleaf, for instance.
+* **Open ↗** opens the PDF in a new tab.
 
-* `decla.tex` went from 9.6 KB to 1.4 KB, and the output is pixel-identical
-  on all 185 test pages.
-* About 450 lines of unused 2D-plot code were removed (`DRAW_PLOTS` was always
-  off).
-* numpy was dropped, and the branch-and-bound loop was simplified.
-* Two near-identical cutting-plane form writers were merged.
+If you only need the LaTeX, turn off **Build PDF** before solving: it is faster.
 
-**Known and left as is**
+<br clear="right">
 
-`\documentclass[12pt,A4wide]` gives US Letter pages: `A4wide` is not an
-`article` option. Use `a4paper` if A4 is wanted. This would change the output,
-so it was not touched here.
+## Good to know
 
-## Licenses
+* **It's private.** Everything runs in your browser, so your problems are never
+  sent anywhere. The page remembers your last problems for your next visit.
+* **It's exact.** All the arithmetic uses fractions, so the numbers on the sheet
+  match the ones you would get by hand.
+* **It works on phones and tablets** as well as on computers.
+* **Use it to check your work.** Solve the exercise on paper first, then compare.
 
-| Component | License | Notes |
-|-----------|---------|-------|
-| SwiftLaTeX engine (`site/engine/`) | AGPL-3.0 | The patched JavaScript is in this repository and `tools/texpack/build.cjs` applies the patches. The `.wasm` is the unmodified upstream build. Keep this source available wherever the site is published. |
-| TeX Live files in the pack | Their own free licenses, mostly LPPL | |
-| Pyodide | MPL-2.0 | |
-| PDF.js | Apache-2.0 | |
-| Fonts | SIL Open Font License | |
+## Credits
+
+Created by [Fabio Ciccarelli](https://fabiociccarelli.github.io).
+For the course material, look [here](https://fabiofurini.github.io/teaching/).
+
+Bomberino runs on [Pyodide](https://pyodide.org) (Python in the browser),
+[SwiftLaTeX](https://github.com/SwiftLaTeX/SwiftLaTeX) (pdfTeX compiled to
+WebAssembly) and [PDF.js](https://mozilla.github.io/pdf.js/). Licenses, how it
+works and how to maintain it: [DEVELOPMENT.md](DEVELOPMENT.md).
